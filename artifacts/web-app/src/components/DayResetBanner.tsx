@@ -9,19 +9,24 @@ export function DayResetBanner() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const today = getTodayDateString();
-    const last = localStorage.getItem(STORAGE_KEY);
+  const today = getTodayDateString();
+  const last = localStorage.getItem(STORAGE_KEY);
 
-    if (last && last !== today) {
-      setVisible(true);
-      const t = setTimeout(() => setVisible(false), 4500);
-      localStorage.setItem(STORAGE_KEY, today);
-      return () => clearTimeout(t);
+  let t: ReturnType<typeof setTimeout> | undefined;
+
+  if (last && last !== today) {
+    setVisible(true);
+    t = setTimeout(() => setVisible(false), 4500);
+  }
+
+  localStorage.setItem(STORAGE_KEY, today);
+
+  return () => {
+    if (t) {
+      clearTimeout(t);
     }
-
-    localStorage.setItem(STORAGE_KEY, today);
-    return undefined;
-  }, []);
+  };
+}, []);
 
   // When banner is shown, also update the stored date
   useEffect(() => {
