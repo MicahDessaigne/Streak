@@ -6,6 +6,13 @@ import { Plus } from 'lucide-react';
 import { Link } from 'wouter';
 import { useState } from 'react';
 
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning.';
+  if (hour < 18) return 'Good afternoon.';
+  return 'Good evening.';
+}
+
 export default function Home() {
   const { habits, completions, loading, toggleCompletion } = useHabits();
   const today = getTodayDateString();
@@ -48,7 +55,7 @@ export default function Home() {
     <div className="pt-6 pb-20 space-y-8 animate-in fade-in duration-700">
       <header className="flex justify-between items-end px-2">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight text-foreground">Good morning.</h1>
+          <h1 className="text-4xl font-bold tracking-tight text-foreground">{getGreeting()}</h1>
           <p className="text-muted-foreground mt-2 font-medium">
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </p>
