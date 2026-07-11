@@ -3,30 +3,30 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
+import { AppShell } from './components/AppShell';
+
+import Home from './pages/Home';
+import Habits from './pages/Habits';
+import Streaks from './pages/Streaks';
+import Calendar from './pages/Calendar';
+import Statistics from './pages/Statistics';
+import Settings from './pages/Settings';
 
 const queryClient = new QueryClient();
 
-function Home() {
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Replit Agent is building...
-        </h1>
-        <p className="mt-2 text-sm text-gray-600">
-          Your app will appear here once it's ready.
-        </p>
-      </div>
-    </div>
-  );
-}
-
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route component={NotFound} />
-    </Switch>
+    <AppShell>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/habits" component={Habits} />
+        <Route path="/streaks" component={Streaks} />
+        <Route path="/calendar" component={Calendar} />
+        <Route path="/statistics" component={Statistics} />
+        <Route path="/settings" component={Settings} />
+        <Route component={NotFound} />
+      </Switch>
+    </AppShell>
   );
 }
 
