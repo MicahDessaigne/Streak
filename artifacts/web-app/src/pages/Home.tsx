@@ -2,9 +2,8 @@ import { useHabits, getTodayDateString, calculateStreak } from '../hooks/use-hab
 import { HabitCard } from '../components/HabitCard';
 import { ProgressRing } from '../components/ProgressRing';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus } from 'lucide-react';
+import { Plus, Flame, Sprout } from 'lucide-react';
 import { Link } from 'wouter';
-import { useState } from 'react';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -26,92 +25,127 @@ export default function Home() {
   }
 
   const todayCompletions = completions.filter(c => c.date === today);
-  
-  // Progress calculation
-  const totalWeight = habits.length;
-  let currentProgress = 0;
-  
-  habits.forEach(h => {
-    const isCompleted = todayCompletions.some(c => c.habitId === h.id);
-    if (h.type === 'good' && isCompleted) currentProgress++;
-    if (h.type === 'bad' && !isCompleted) currentProgress++; // bad habits give progress when NOT done, but wait, usually you check it if you failed? 
-    // Actually, in streaks, a 'quit' habit is checked when you SUCCEED at not doing it today. So checking it = success.
-    // Let's treat checking it as success for both.
-    if (isCompleted) currentProgress++;
-  });
+  const completedCount = habits.filter(h => todayCompletions.some(c => c.habitId === h.id)).length;
+  const totalCount = habits.length;
+  const percent = totalCount === 0 ? 0 : (completedCount / totalCount) * 100;
 
-  const percent = totalWeight === 0 ? 0 : (currentProgress / totalWeight) * 100;
-
-  // Let's get overall streak (min streak across all active habits)
-  // Or maybe just total completed days for all habits?
-  // Let's just find the max streak across all habits to show a hero badge
+  // Best current streak across all habits
   let bestStreak = 0;
+  const habitStreaks: Record<string, number> = {};
   habits.forEach(h => {
     const { current } = calculateStreak(h.id, completions, today);
+    habitStreaks[h.id] = current;
     if (current > bestStreak) bestStreak = current;
   });
 
   return (
-    <div className="pt-6 pb-20 space-y-8 animate-in fade-in duration-700">
-      <header className="flex justify-between items-end px-2">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight text-foreground">{getGreeting()}</h1>
-          <p className="text-muted-foreground mt-2 font-medium">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-          </p>
-        </div>
-        {bestStreak > 0 && (
-          <div className="flex flex-col items-center glass-panel px-4 py-2 rounded-2xl bg-orange-500/10 border-orange-500/20">
-            <span className="text-orange-500 font-bold text-xl flex items-center gap-1">
-              {bestStreak} <span className="text-lg">🔥</span>
-            </span>
-            <span className="text-[10px] uppercase font-bold tracking-wider text-orange-500/80">Best Streak</span>
-          </div>
-        )}
+    <div className="pt-6 pb-28 space-y-6 animate-in fade-in duration-500">
+      {/* Greeting */}
+      <header className="px-2">
+        <h1 className="text-4xl font-bold tracking-tight text-foreground">{getGreeting()}</h1>
+        <p className="text-muted-foreground mt-1 font-medium">
+          {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        </p>
       </header>
 
-      <section className="flex justify-center py-6">
-        <ProgressRing progress={percent} size={180} strokeWidth={14} color="hsl(var(--primary))" />
-      </section>
+      {/* Streak + Ring row */}
+      <div className="flex items-center gap-4 px-2">
+        {/* Streak hero */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+          className="flex-1 rounded-3xl p-5 relative overflow-hidden"
+          style={{
+            background: bestStreak > 0
+              ? 'linear-gradient(135deg, rgba(249,115,22,0.15), rgba(239,68,68,0.08))'
+              : 'rgba(255,255,255,0.05)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
+            border: '1px solid rgba(255,255,255,0.1)',
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.1), 0 4px 24px rgba(0,0,0,0.08)',
+          }}
+        >
+          <div className="absolute inset-x-0 top-0 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(249,115,22,0.4), transparent)' }} />
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl flex items-center justify-center"
+              style={{ backgroundColor: bestStreak > 0 ? 'rgba(249,115,22,0.2)' : 'rgba(255,255,255,0.08)' }}>
+              <Flame className={`w-6 h-6 ${bestStreak > 0 ? 'text-orange-400' : 'text-muted-foreground'}`} />
+            </div>
+            <div>
+              <div className={`text-3xl font-bold tracking-tight ${bestStreak > 0 ? 'text-orange-400' : 'text-muted-foreground'}`}>
+                {bestStreak}
+              </div>
+              <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                Best Streak
+              </div>
+            </div>
+          </div>
+        </motion.div>
 
+        {/* Progress ring — smaller */}
+        <div className="flex flex-col items-center">
+          <ProgressRing
+            progress={percent}
+            size={120}
+            strokeWidth={11}
+            color="hsl(var(--primary))"
+            label={totalCount === 0 ? '—' : `${completedCount}/${totalCount}`}
+            sublabel="today"
+          />
+        </div>
+      </div>
+
+      {/* Today's habits */}
       <section>
-        <div className="flex justify-between items-center mb-4 px-2">
+        <div className="flex justify-between items-center mb-3 px-2">
           <h2 className="text-xl font-bold">Today's Habits</h2>
         </div>
 
         {habits.length === 0 ? (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass-panel p-8 text-center flex flex-col items-center justify-center space-y-4"
+            className="rounded-3xl p-8 text-center flex flex-col items-center justify-center space-y-4"
+            style={{
+              background: 'rgba(255,255,255,0.05)',
+              backdropFilter: 'blur(20px)',
+              WebkitBackdropFilter: 'blur(20px)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)',
+            }}
           >
-            <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center text-primary text-2xl">
-              🌱
+            <div className="w-14 h-14 rounded-full bg-primary/15 flex items-center justify-center">
+              <Sprout className="w-7 h-7 text-primary" />
             </div>
             <h3 className="text-xl font-semibold">Your day is a blank slate</h3>
-            <p className="text-muted-foreground max-w-sm">
-              Add some habits to start building your routine and tracking your streaks.
+            <p className="text-muted-foreground text-sm max-w-xs">
+              Add your first habit to start building your streaks.
             </p>
-            <Link href="/habits" className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold shadow-lg shadow-primary/20 hover:scale-105 transition-transform mt-4 flex items-center gap-2">
-              <Plus className="w-5 h-5" />
-              Create Habit
+            <Link
+              href="/habits"
+              className="px-6 py-3 bg-primary text-primary-foreground rounded-2xl font-semibold shadow-lg shadow-primary/25 hover:scale-105 transition-transform mt-2 flex items-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              Add a Habit
             </Link>
           </motion.div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <AnimatePresence>
               {habits.map((habit, index) => {
                 const isCompleted = todayCompletions.some(c => c.habitId === habit.id);
                 return (
                   <motion.div
                     key={habit.id}
-                    initial={{ opacity: 0, x: -20 }}
+                    initial={{ opacity: 0, x: -16 }}
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.1 }}
+                    transition={{ delay: index * 0.07 }}
                   >
-                    <HabitCard 
+                    <HabitCard
                       habit={habit}
                       completed={isCompleted}
+                      streak={habitStreaks[habit.id]}
                       onToggle={() => toggleCompletion(habit.id, today)}
                     />
                   </motion.div>
@@ -121,6 +155,20 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      {/* Floating Action Button */}
+      <Link href="/habits">
+        <motion.button
+          whileHover={{ scale: 1.08 }}
+          whileTap={{ scale: 0.92 }}
+          transition={{ type: 'spring', stiffness: 400, damping: 20 }}
+          className="fixed bottom-24 right-6 w-14 h-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xl shadow-primary/30 z-40"
+          data-testid="fab-add-habit"
+          aria-label="Add habit"
+        >
+          <Plus className="w-7 h-7" strokeWidth={2.5} />
+        </motion.button>
+      </Link>
     </div>
   );
 }

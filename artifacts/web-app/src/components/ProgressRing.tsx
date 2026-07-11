@@ -6,6 +6,8 @@ interface ProgressRingProps {
   strokeWidth?: number;
   color?: string;
   trackColor?: string;
+  label?: string;
+  sublabel?: string;
 }
 
 export function ProgressRing({
@@ -14,6 +16,8 @@ export function ProgressRing({
   strokeWidth = 10,
   color = 'hsl(var(--primary))',
   trackColor = 'rgba(255, 255, 255, 0.1)',
+  label,
+  sublabel,
 }: ProgressRingProps) {
   const radius = (size - strokeWidth) / 2;
   const circumference = radius * 2 * Math.PI;
@@ -42,13 +46,18 @@ export function ProgressRing({
           strokeDasharray={circumference}
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 1, type: "spring", bounce: 0.1 }}
+          transition={{ duration: 1, type: 'spring', bounce: 0.1 }}
         />
       </svg>
       <div className="absolute flex flex-col items-center justify-center">
-        <span className="text-3xl font-bold tracking-tighter" style={{ color }}>
-          {Math.round(safeProgress)}%
+        <span className="font-bold tracking-tighter leading-none" style={{ color, fontSize: size * 0.18 }}>
+          {label ?? `${Math.round(safeProgress)}%`}
         </span>
+        {sublabel && (
+          <span className="text-[10px] font-medium text-muted-foreground mt-0.5 uppercase tracking-wider">
+            {sublabel}
+          </span>
+        )}
       </div>
     </div>
   );
