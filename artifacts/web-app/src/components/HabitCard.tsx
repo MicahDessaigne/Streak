@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, Flame } from 'lucide-react';
+import { Check, Flame, Info } from 'lucide-react';
+import { useRef } from 'react';
 import { Habit } from '../lib/db';
 import { getIconComponent } from '../lib/icons';
 import { cn } from '@/lib/utils';
@@ -8,23 +9,35 @@ interface HabitCardProps {
   habit: Habit;
   completed: boolean;
   onToggle: () => void;
-  onClick?: () => void;
+  onDetail?: () => void;
   streak?: number;
 }
 
 function triggerHaptic() {
-  if ('vibrate' in navigator) {
-    navigator.vibrate(10);
-  }
+  if ('vibrate' in navigator) navigator.vibrate(10);
 }
 
-export function HabitCard({ habit, completed, onToggle, onClick, streak }: HabitCardProps) {
+export function HabitCard({ habit, completed, onToggle, onDetail, streak }: HabitCardProps) {
   const Icon = getIconComponent(habit.icon);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
     triggerHaptic();
     onToggle();
+  };
+
+  // Long-press detection for detail sheet (alternative to info icon)
+  const handlePointerDown = () => {
+    if (!onDetail) return;
+    longPressTimer.current = setTimeout(() => {
+      triggerHaptic();
+      onDetail();
+    }, 600);
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current);
   };
 
   return (
@@ -33,42 +46,42 @@ export function HabitCard({ habit, completed, onToggle, onClick, streak }: Habit
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
-      whileTap={{ scale: 0.985 }}
-      className={cn(
-        'relative overflow-hidden cursor-pointer rounded-2xl border-l-4 transition-all duration-300',
-        completed ? 'opacity-70' : ''
-      )}
+      whileTap={{ scale: 0.984 }}
+      className={cn('relative overflow-hidden cursor-pointer rounded-2xl transition-all duration-300', completed ? 'opacity-70' : '')}
       style={{
-        borderLeftColor: habit.color,
         background: completed
-          ? `linear-gradient(135deg, ${habit.color}18, ${habit.color}08)`
+          ? `linear-gradient(135deg, ${habit.color}18, ${habit.color}06)`
           : 'rgba(255,255,255,0.06)',
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
-        border: `1px solid rgba(255,255,255,0.12)`,
+        borderTop: '1px solid rgba(255,255,255,0.1)',
+        borderRight: '1px solid rgba(255,255,255,0.06)',
+        borderBottom: '1px solid rgba(0,0,0,0.1)',
         borderLeft: `4px solid ${habit.color}`,
-        boxShadow: '0 2px 16px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.1)',
+        boxShadow: '0 2px 16px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.08)',
       }}
-      onClick={onClick}
+      onPointerDown={handlePointerDown}
+      onPointerUp={cancelLongPress}
+      onPointerLeave={cancelLongPress}
+      onPointerCancel={cancelLongPress}
     >
-      {/* Subtle top highlight for glass feel */}
+      {/* Top highlight */}
       <div
-        className="absolute inset-x-0 top-0 h-px"
-        style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent)' }}
+        className="absolute inset-x-0 top-0 h-px pointer-events-none"
+        style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent)' }}
       />
 
       <div className="relative flex items-center p-4 gap-4">
         {/* Completion button */}
         <motion.button
-          whileTap={{ scale: 0.8 }}
-          transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+          whileTap={{ scale: 0.78 }}
+          transition={{ type: 'spring', stiffness: 500, damping: 18 }}
           className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm"
           style={{
             backgroundColor: completed ? habit.color : `${habit.color}22`,
             color: completed ? '#fff' : habit.color,
           }}
           onClick={handleToggle}
-          data-testid={`toggle-habit-${habit.id}`}
         >
           <AnimatePresence mode="wait" initial={false}>
             {completed ? (
@@ -77,7 +90,7 @@ export function HabitCard({ habit, completed, onToggle, onClick, streak }: Habit
                 initial={{ scale: 0, rotate: -90 }}
                 animate={{ scale: 1, rotate: 0 }}
                 exit={{ scale: 0, rotate: 90 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 22 }}
               >
                 <Check className="w-5 h-5" strokeWidth={3} />
               </motion.div>
@@ -97,12 +110,10 @@ export function HabitCard({ habit, completed, onToggle, onClick, streak }: Habit
 
         {/* Name + meta */}
         <div className="flex-1 min-w-0">
-          <h3
-            className={cn(
-              'font-semibold text-base truncate transition-all duration-300',
-              completed ? 'line-through text-muted-foreground' : 'text-foreground'
-            )}
-          >
+          <h3 className={cn(
+            'font-semibold text-base truncate transition-all duration-300',
+            completed ? 'line-through text-muted-foreground' : 'text-foreground'
+          )}>
             {habit.name}
           </h3>
           <div className="flex items-center gap-2 mt-0.5 flex-wrap">
@@ -124,19 +135,29 @@ export function HabitCard({ habit, completed, onToggle, onClick, streak }: Habit
           </div>
         </div>
 
-        {/* Pulse dot for incomplete */}
-        {!completed && (
-          <div className="relative w-2.5 h-2.5 mr-1 shrink-0">
-            <span
-              className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50"
-              style={{ backgroundColor: habit.color }}
-            />
-            <span
-              className="relative inline-flex rounded-full h-2.5 w-2.5"
-              style={{ backgroundColor: habit.color }}
-            />
-          </div>
-        )}
+        {/* Right side: pulse dot + info icon */}
+        <div className="flex items-center gap-2 shrink-0">
+          {!completed && (
+            <div className="relative w-2.5 h-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-50"
+                style={{ backgroundColor: habit.color }} />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5"
+                style={{ backgroundColor: habit.color }} />
+            </div>
+          )}
+
+          {/* Info icon — opens detail sheet */}
+          {onDetail && (
+            <button
+              className="w-7 h-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+              style={{ backgroundColor: 'rgba(255,255,255,0.06)' }}
+              onClick={e => { e.stopPropagation(); cancelLongPress(); onDetail(); }}
+              aria-label="Habit details"
+            >
+              <Info className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
     </motion.div>
   );
