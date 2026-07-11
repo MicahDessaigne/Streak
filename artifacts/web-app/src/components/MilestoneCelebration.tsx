@@ -30,12 +30,16 @@ const MILESTONE_LABELS: Record<number, string> = {
 };
 
 export function MilestoneCelebration({ milestone, habitName, onDismiss }: MilestoneCelebrationProps) {
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if ('vibrate' in navigator) navigator.vibrate([50, 30, 80]);
     timerRef.current = setTimeout(onDismiss, 5000);
-    return () => clearTimeout(timerRef.current);
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
   }, [onDismiss]);
 
   return (
