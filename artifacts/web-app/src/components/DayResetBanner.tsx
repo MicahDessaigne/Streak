@@ -22,7 +22,7 @@ export function DayResetBanner() {
   localStorage.setItem(STORAGE_KEY, today);
 
   return () => {
-    if (t) {
+    if (t !== undefined) {
       clearTimeout(t);
     }
   };
@@ -30,11 +30,12 @@ export function DayResetBanner() {
 
   // When banner is shown, also update the stored date
   useEffect(() => {
-    if (visible) {
-      localStorage.setItem(STORAGE_KEY, getTodayDateString());
-    }
-  }, [visible]);
+  if (visible) {
+    localStorage.setItem(STORAGE_KEY, getTodayDateString());
+  }
 
+  return undefined;
+}, [visible]);
   return (
     <AnimatePresence>
       {visible && (
