@@ -7,18 +7,14 @@ import { useEffect, useState, useRef } from 'react';
 export default function Settings() {
   const { clearAllData, importData, refresh } = useHabits();
   const { toast } = useToast();
-  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('system');
+  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>('dark');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // Read theme from localStorage if exists
-    const stored = localStorage.getItem('streaks-theme') as any;
-    if (stored) {
-      setTheme(stored);
-      applyTheme(stored);
-    } else {
-      applyTheme('system');
-    }
+    const stored = localStorage.getItem('streaks-theme') as 'light' | 'dark' | 'system' | null;
+    const active = stored ?? 'dark';
+    setTheme(active);
+    applyTheme(active);
   }, []);
 
   const applyTheme = (t: string) => {
